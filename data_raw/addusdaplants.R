@@ -112,11 +112,15 @@ get.habit.code('Vaucheria') |> get.habit.name()
 
 
 #new taxonomy
+#added nonvasculars June 2026
+#Updated to APG V in Dec 2026
 library(vegnasis)
-apg <- read.csv('data_raw/apg.csv', encoding = 'latin1')
+# apg <- read.csv('data_raw/apg.csv', encoding = 'latin1')
+apg <- read.csv('data_raw/apgV.csv', encoding = 'latin1')
 apg$kingdom <- 'Plantae'
-apg$APG_IV_sort <- apg$APG_IV_sort + 800000
-apg <- apg[,c("APG_IV_sort","kingdom", "phylum","subphylum","superclass","class","subclass","superorder","order","family")]
+# apg$APG_IV_sort <- apg$APG_IV_sort + 800000
+apg$APG_V_sort <- apg$APG_V_sort + 800000
+apg <- apg[,c("APG_V_sort","kingdom", "phylum","subphylum","superclass","class","subclass","superorder","order","family")]
 nvafamily <- read.csv('data_raw/nvafamilytaxonomy.csv') |> arrange(kingdom, phylum, class, order, family)
 nvafamily <- nvafamily |> mutate(subphylum=NA, superclass=NA, subclass=NA, superorder=NA)
 nvafamily <- nvafamily |> group_by(kingdom,phylum) |> mutate(n = length(family), nsort=1:(n)[1]) |> ungroup()
@@ -131,18 +135,20 @@ nvafamily <- nvafamily |> mutate(sort2 = case_when(phylum %in% 'Cyanobacteria' ~
                                                    phylum %in% 'Ochrophyta' ~ 9,
                                                    phylum %in% 'Ascomycota' ~ 10,
                                                    ),
-                                 APG_IV_sort = sort2*100000+nsort)
-apg <- rbind(apg, nvafamily[,colnames(apg)]) |> arrange(APG_IV_sort)
+                                 APG_V_sort = sort2*100000+nsort)
+apg <- rbind(apg, nvafamily[,colnames(apg)]) |> arrange(APG_V_sort)
 
 usethis::use_data(apg, overwrite = T)
 
-#new synonymy table 2026-07-13
+#new synonymy table 2026-07-13 (add non vasculars)
+#new synonymy table 2026-12-23 (update kew to 2026)
 library(vegnasis)
 # syns2 <- read.csv('data_raw/syn2.csv', encoding = 'UTF-8')
-syns3 <- readRDS('data_raw/syns3.RDS')
+# syns3 <- readRDS('data_raw/syns3.RDS')
+syns3 <- readRDS('data_raw/syns4.RDS')|> subset(select = c("taxon","author","bonap","wplants","usda", "kew"))
 nva <- read.csv('data_raw/nvanomenclature.csv')
 syns3$gbif=NA
-nva <- nva |> mutate(author=auth, kew=NA,bonap=NA,wplants=NA) |> subset(select = colnames(syns2))
+nva <- nva |> mutate(author=auth, kew=NA,bonap=NA,wplants=NA) |> subset(select = colnames(syns3))
 syns3 <- syns3 |> subset(!taxon %in% nva$taxon)
 syns3 <- rbind(syns3, nva)
 syns3 <- syns3 |> mutate(usda = ifelse(nchar(usda) < 1, NA,usda), gbif = ifelse(nchar(gbif) < 1, NA,gbif))
@@ -176,7 +182,7 @@ library(vegnasis)
 # new <- new |> mutate(family = ifelse(genus %in% c('×Dryostichum'), 'Dryopteridaceae',family))
 # familylink <- familylink |> rbind(new) |> unique()
 # write.csv(familylink, 'familylink2.csv', fileEncoding = 'UTF-8', row.names = FALSE)
-familylink <- read.csv('data_raw/familylink2.csv', encoding = 'UTF-8')
+familylink <- read.csv('data_raw/familylink3.csv', encoding = 'UTF-8')
 nvagenustaxonomy <- read.csv('data_raw/nvagenustaxonomy.csv')
 familylink <- subset(familylink, !genus %in% nvagenustaxonomy$genus)
 familylink <- familylink |> rbind(nvagenustaxonomy[,colnames(familylink)]) |> unique()
